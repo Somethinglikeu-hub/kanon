@@ -235,6 +235,18 @@ const delta = (c) => sse({ choices: [{ delta: { content: c } }] });
   full = await chatStream([], {});
   ok('bozuk SSE satırı yutulur', full === 'sağlam', full);
 
+  // reasoning modelleri düşünme adımını ayrı alanda akıtıyor: gösterime girmemeli
+  fetchStub = async () => sseResponse([
+    sse({ choices: [{ delta: { reasoning_content: 'kullanıcı ne istiyor acaba' } }] }),
+    delta('Asıl anlatı.'),
+  ]);
+  full = await chatStream([], {});
+  ok('reasoning_content metne karışmaz', full === 'Asıl anlatı.', full);
+
+  // content null dönerse (bütçe düşünmeye gitti) boş string, çökme yok
+  fetchStub = async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: null } }] }) });
+  ok('content null çökertmez', (await chatOnce([])) === '');
+
   // 429 → geri çekil → başar
   let calls = 0;
   fetchStub = async () => {

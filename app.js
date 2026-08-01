@@ -18,9 +18,12 @@ const DEFAULTS = {
     fast: 'openai/gpt-oss-120b',              //  9s, biçim tam
     good: 'deepseek-ai/deepseek-v4-pro',      // 21s, en dengelisi
     best: 'z-ai/glm-5.2',                     // 33s, en zengin anlatım
-    utility: 'openai/gpt-oss-120b',           // özet ve görsel prompt'u
+    // Yardımcı model reasoning YAPMAMALI: gpt-oss düşünme adımını max_tokens'tan
+    // yiyor ve 60-160 token'lık çağrılarda content null dönüyor. Görsel prompt'u
+    // 160 token ile isteniyor, o yüzden burada sade bir model duruyor.
+    utility: 'meta/llama-3.1-8b-instruct',
   },
-  modelsVersion: 2,
+  modelsVersion: 3,
   tier: 'good',
   temperature: 0.85,
   maxTokens: 1400,
@@ -217,6 +220,7 @@ async function chatOnce(messages, { model, maxTokens = 700, temperature = 0.4, s
     messages, temperature, max_tokens: maxTokens, stream: false,
   }, { signal });
   const j = await r.json();
+  // reasoning modellerinde bütçe düşünmeye giderse content null döner
   return j.choices?.[0]?.message?.content || '';
 }
 
