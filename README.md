@@ -82,7 +82,7 @@ python3 -m http.server 8000
 | Alan | Not |
 |---|---|
 | Worker adresi | `https://kanon.hesabin.workers.dev` |
-| Model kademeleri | "Bağlantıyı sına"dan sonra alanlar gerçek model listesini önerir |
+| Model kademeleri | Hızlı `openai/gpt-oss-120b` (9s) · İyi `deepseek-ai/deepseek-v4-pro` (21s) · En iyi `z-ai/glm-5.2` (33s). "Bağlantıyı sına"dan sonra alanlar gerçek katalog listesini önerir |
 | Görsel stil eki | Her görsel prompt'unun sonuna eklenir. Sonradan değiştirirsen eski portrelerle uyum bozulur |
 | Sıcaklık | 0.85 iyi bir başlangıç; 1.1 üstü dağılmaya başlar |
 

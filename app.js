@@ -12,12 +12,15 @@ const LS_APIKEY = 'kanon.apiKey';
 const DEFAULTS = {
   mode: 'worker',                 // 'worker' | 'direct'
   workerUrl: 'https://kanon.cryption.workers.dev',
+  // Katalogdaki adaylar gerçek Kanon prompt'uyla ölçüldü: biçim uyumu + Türkçe + süre.
+  // llama-3.3-70b elendi (31s, durum bloğunu atlıyor, Çince karakter sızdırıyor).
   models: {
-    fast: 'meta/llama-3.1-8b-instruct',
-    good: 'meta/llama-3.3-70b-instruct',
-    best: 'nvidia/llama-3.1-nemotron-70b-instruct',
-    utility: 'meta/llama-3.1-8b-instruct',
+    fast: 'openai/gpt-oss-120b',              //  9s, biçim tam
+    good: 'deepseek-ai/deepseek-v4-pro',      // 21s, en dengelisi
+    best: 'z-ai/glm-5.2',                     // 33s, en zengin anlatım
+    utility: 'openai/gpt-oss-120b',           // özet ve görsel prompt'u
   },
+  modelsVersion: 2,
   tier: 'good',
   temperature: 0.85,
   maxTokens: 1400,
@@ -37,7 +40,11 @@ let S = load();
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-    return { ...DEFAULTS, ...raw, models: { ...DEFAULTS.models, ...(raw.models || {}) } };
+    // Model kademeleri yenilendiyse kayıtlı eski kimlikleri geçersiz say —
+    // yoksa cihazda kalan eski ayar düzeltmeyi görmez.
+    const stale = (raw.modelsVersion || 0) < DEFAULTS.modelsVersion;
+    const models = stale ? { ...DEFAULTS.models } : { ...DEFAULTS.models, ...(raw.models || {}) };
+    return { ...DEFAULTS, ...raw, models, modelsVersion: DEFAULTS.modelsVersion };
   } catch {
     return { ...DEFAULTS };
   }
