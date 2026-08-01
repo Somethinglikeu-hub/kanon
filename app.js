@@ -359,32 +359,41 @@ function displayValue(v) {
 
 /* ───────────────────── 5. Sistem prompt'u ───────────────────── */
 
+/*
+ * Biçim kuralları bilerek İNGİLİZCE: bunlar makineyle yapılan sözleşme ve
+ * ölçümde zayıf modelin uyumunu belirgin biçimde yükseltti (gpt-oss: %50 → %100).
+ * Dünya metni (kurgu, üslup, açılış) Türkçe kalıyor — tonu o taşıyor.
+ * Çıktının Türkçe olması burada açıkça emrediliyor.
+ */
 const FORMAT_RULES = `
-BİÇİM KURALLARI (harfiyen uy):
-- Türkçe yaz. Anlatım şimdiki zaman, ikinci tekil şahıs ("kapıyı itiyorsun").
-- Çevre ve sahne anlatımı: düz paragraf, süssüz.
-- Karakter repliği tek satır olarak: **İsim** | "replik"  (isim kalın, dikey çizgi, tırnak)
-- Oyun içi yayın/duyuru/telsiz: satır başına "> " koy.
-- Kullanıcı adına karar verme, onun yerine konuşma. Sahneyi bir hamle ilerlet ve
-  seçim alanı bırak. 2-4 paragraf yeterli.
-- Cevabın SONUNA, başka hiçbir şey eklemeden şu bloğu koy:
+OUTPUT FORMAT (follow exactly):
+- Write the narrative in TURKISH. Present tense, second person singular
+  ("kapıyı itiyorsun"). Never write narrative in English.
+- Environment and scene description: plain paragraphs, no ornament.
+- Character dialogue on its own line: **İsim** | "replik"
+  (name in bold, vertical bar, line in quotes)
+- In-world broadcast / announcement / radio lines start with "> ".
+- Never decide or speak for the player. Advance the scene by one move and leave
+  room for their choice. 2-4 paragraphs is enough.
+- At the very END of your reply, append this block and nothing after it:
 
 <<<STATE
 {"saat":"...","mekan":"...","not":"tek cümle, ne değişti"}
 STATE>>>
 
-Durum bloğu kuralları:
-- Sadece DEĞİŞEN alanları yaz. Değişmeyeni tekrar etme.
-- "iliskiler" alanına sahnede geçen NPC'leri ekle:
+STATE block rules:
+- Only include fields that CHANGED. Do not repeat unchanged fields.
+- Keys stay exactly as shown (Turkish keys). Values are Turkish, except gorselPrompt.
+- Add NPCs present in the scene to "iliskiler":
   "iliskiler": {"İsim": {"rol": "...", "tutum": "kısa betim"}}
-- Gizli bir alanı ancak anlatı onu açıkça ortaya çıkardığında aç.
-- Sahneye İLK KEZ giren her önemli NPC için:
-  "yeniKarakter": {"isim":"...","cinsiyet":"erkek|kadın","baglilik":"...","rutbe":"...","gorselPrompt":"İNGİLİZCE betimleme"}
-  "cinsiyet" zorunlu. "gorselPrompt" mutlaka kişiyle başlasın ve cinsiyeti açıkça
-  söylesin: "a bearded man in his forties, scarred jaw, worn grey coat, ..." gibi.
-  Yaş, saç, kıyafet, ifade ve ışığı da yaz.
-  Birden fazlaysa dizi olarak ver. Daha önce tanıtılmış NPC'yi tekrar tanıtma.
-- Blok geçerli JSON olmalı, tek satır olabilir. Blok dışına açıklama yazma.
+- Reveal a hidden field only when the narrative has actually uncovered it.
+- For every important NPC entering the scene FOR THE FIRST TIME:
+  "yeniKarakter": {"isim":"...","cinsiyet":"erkek|kadın","baglilik":"...","rutbe":"...","gorselPrompt":"ENGLISH description"}
+  "cinsiyet" is required. "gorselPrompt" must be ENGLISH and must start with the
+  person and state the gender explicitly, e.g. "a bearded man in his forties,
+  scarred jaw, worn grey coat, ...". Include age, hair, clothing, expression, light.
+  Use an array if there are several. Never re-introduce an NPC already listed.
+- The block must be valid JSON; a single line is fine. No commentary outside it.
 `.trim();
 
 const NUDGE_EMPTY =
