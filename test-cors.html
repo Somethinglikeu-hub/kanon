@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kanon — bağlantı sınaması</title>
+<style>
+  body { background:#0D0A13; color:#EFE9F7; font:16px/1.6 Georgia,serif; margin:0; padding:20px; }
+  h1 { font-size:22px; letter-spacing:.1em; text-transform:uppercase; }
+  input, button { font:inherit; padding:10px 12px; border-radius:12px; border:1px solid #2C2340;
+                  background:#191327; color:#EFE9F7; width:100%; box-sizing:border-box; margin:6px 0; }
+  button { background:#D9A441; color:#1A1206; border:0; font-weight:bold; cursor:pointer; }
+  pre { background:#191327; border:1px solid #2C2340; border-radius:12px; padding:12px;
+        white-space:pre-wrap; word-break:break-word; font-size:13px; }
+  .ok { color:#D9A441; } .bad { color:#C0574F; }
+  main { max-width:640px; margin:0 auto; }
+</style>
+</head>
+<body>
+<main>
+<h1>Bağlantı sınaması</h1>
+<p>Bu sayfa iki yolu da dener: doğrudan NVIDIA ve Worker. Sonuç konsola ve aşağıya yazılır.</p>
+
+<label>NVIDIA anahtarı (doğrudan deneme için, isteğe bağlı)</label>
+<input id="key" type="password" placeholder="nvapi-...">
+
+<label>Worker adresi</label>
+<input id="worker" type="url" placeholder="https://kanon.hesabin.workers.dev">
+
+<button id="run">Sına</button>
+<pre id="out">—</pre>
+</main>
+
+<script>
+const out = document.getElementById('out');
+const log = (msg, cls) => {
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = msg;
+  out.append(line);
+  console.log(msg);
+};
+
+document.getElementById('run').onclick = async () => {
+  out.textContent = '';
+  const key = document.getElementById('key').value.trim();
+  const worker = document.getElementById('worker').value.trim().replace(/\/+$/, '');
+
+  log('1) Doğrudan NVIDIA — integrate.api.nvidia.com');
+  try {
+    const r = await fetch('https://integrate.api.nvidia.com/v1/models', {
+      headers: key ? { Authorization: 'Bearer ' + key } : {},
+    });
+    log(`   yanıt: HTTP ${r.status} — CORS geçti`, 'ok');
+  } catch (e) {
+    log('   CORS engeli: ' + e.message, 'bad');
+    log('   → Worker şart. worker/README.md', 'bad');
+  }
+
+  if (!worker) { log('2) Worker adresi girilmedi, atlandı.'); return; }
+
+  log('2) Worker — /health');
+  try {
+    const r = await fetch(worker + '/health');
+    const j = await r.json();
+    log('   ' + JSON.stringify(j), j.keySet ? 'ok' : 'bad');
+    if (!j.keySet) log('   → NVIDIA_API_KEY secret\'ı eksik.', 'bad');
+  } catch (e) {
+    log('   ulaşılamadı: ' + e.message, 'bad');
+    return;
+  }
+
+  log('3) Worker üzerinden model listesi');
+  try {
+    const r = await fetch(worker + '/v1/models');
+    const j = await r.json();
+    const ids = (j.data || []).map(m => m.id);
+    log(`   ${ids.length} model. Örnek: ${ids.slice(0, 5).join(', ')}`, ids.length ? 'ok' : 'bad');
+  } catch (e) {
+    log('   hata: ' + e.message, 'bad');
+  }
+
+  log('4) Worker üzerinden akışlı sohbet');
+  try {
+    const r = await fetch(worker + '/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'meta/llama-3.1-8b-instruct',
+        messages: [{ role: 'user', content: 'Tek kelimeyle cevap ver: merhaba' }],
+        max_tokens: 20, stream: true,
+      }),
+    });
+    if (!r.ok) { log('   HTTP ' + r.status + ' — ' + (await r.text()).slice(0, 200), 'bad'); return; }
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let text = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      for (const line of dec.decode(value).split('\n')) {
+        const t = line.trim();
+        if (!t.startsWith('data:') || t.includes('[DONE]')) continue;
+        try { text += JSON.parse(t.slice(5)).choices?.[0]?.delta?.content || ''; } catch {}
+      }
+    }
+    log('   model dedi ki: ' + text.trim(), 'ok');
+    log('   Her şey hazır.', 'ok');
+  } catch (e) {
+    log('   hata: ' + e.message, 'bad');
+  }
+};
+</script>
+</body>
+</html>

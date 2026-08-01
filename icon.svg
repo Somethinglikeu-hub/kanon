@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Kanon">
+  <rect width="512" height="512" rx="96" fill="#0D0A13"/>
+  <rect x="96" y="86" width="320" height="340" rx="14" fill="#191327" stroke="#2C2340" stroke-width="6"/>
+  <path d="M256 86v340" stroke="#2C2340" stroke-width="6"/>
+  <g fill="none" stroke="#877D9B" stroke-width="9" stroke-linecap="round">
+    <path d="M132 158h92M132 196h92M132 234h68"/>
+    <path d="M288 158h92M288 196h92M288 234h68"/>
+  </g>
+  <circle cx="256" cy="322" r="54" fill="none" stroke="#D9A441" stroke-width="12"/>
+  <circle cx="256" cy="322" r="16" fill="#D9A441"/>
+</svg>

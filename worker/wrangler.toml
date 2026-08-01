@@ -1,0 +1,10 @@
+name = "kanon"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+# Anahtar buraya YAZILMAZ. Secret olarak konur:
+#   npx wrangler secret put NVIDIA_API_KEY
+#
+# İstersen Worker'ı yalnızca kendi sayfana aç:
+# [vars]
+# ALLOWED_ORIGINS = "https://KULLANICI.github.io"

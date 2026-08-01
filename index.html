@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0D0A13">
+<meta name="description" content="Kanon — tarayıcıda çalışan anlatı motoru">
+<title>Kanon</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap&subset=latin,latin-ext">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ══════════ KİTAPLIK ══════════ -->
+<section id="library" class="screen">
+  <header class="bar">
+    <h1 class="brand">Kanon</h1>
+    <button id="btn-settings" class="icon-btn" aria-label="Ayarlar" title="Ayarlar">⚙</button>
+  </header>
+
+  <div class="scroll pad">
+    <div id="setup-warning" class="notice" hidden>
+      <strong>Bağlantı ayarlanmadı.</strong>
+      Ayarlar ekranından Worker adresini veya API anahtarını gir.
+      <button class="link-btn" data-open-settings>Ayarları aç</button>
+    </div>
+
+    <h2 class="section-title">Devam eden</h2>
+    <div id="session-list" class="list"></div>
+    <p id="no-sessions" class="empty" hidden>Henüz kayıt yok. Aşağıdan bir dünya seç.</p>
+
+    <h2 class="section-title">Dünyalar</h2>
+    <div id="world-list" class="list"></div>
+
+    <div class="row-end">
+      <button id="btn-new-world" class="ghost-btn">+ Dünya ekle</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ SOHBET ══════════ -->
+<section id="chat" class="screen" hidden>
+  <header class="bar">
+    <button id="btn-back" class="icon-btn" aria-label="Geri">‹</button>
+    <h1 id="chat-title" class="scenario-title">—</h1>
+    <label class="sr-only" for="model-select">Model</label>
+    <select id="model-select" class="model-select" title="Model kademesi"></select>
+  </header>
+
+  <div id="stream" class="scroll stream" aria-live="polite"></div>
+
+  <div id="lore-hint" class="lore-hint" hidden></div>
+
+  <form id="composer" class="composer">
+    <textarea id="input" rows="1" placeholder="Ne yapıyorsun?" autocomplete="off"
+              enterkeyhint="send" aria-label="Mesaj"></textarea>
+    <button id="btn-send" type="submit" class="send-btn" aria-label="Gönder">↑</button>
+    <button id="btn-stop" type="button" class="send-btn stop" aria-label="Durdur" hidden>■</button>
+  </form>
+</section>
+
+<!-- ══════════ AYARLAR ══════════ -->
+<dialog id="settings" class="sheet">
+  <form method="dialog" class="sheet-head">
+    <h2>Ayarlar</h2>
+    <button class="icon-btn" aria-label="Kapat">✕</button>
+  </form>
+
+  <div class="sheet-body">
+    <fieldset class="field">
+      <legend>Bağlantı</legend>
+      <label class="radio"><input type="radio" name="mode" value="worker"> Cloudflare Worker (önerilen)</label>
+      <label class="radio"><input type="radio" name="mode" value="direct"> Doğrudan NVIDIA</label>
+
+      <div id="mode-worker">
+        <label for="worker-url">Worker adresi</label>
+        <input id="worker-url" type="url" inputmode="url" placeholder="https://kanon.hesabin.workers.dev">
+        <p class="hint">Anahtar Worker secret'ında durur, tarayıcıya hiç inmez.</p>
+      </div>
+
+      <div id="mode-direct" hidden>
+        <label for="api-key">NVIDIA API anahtarı</label>
+        <input id="api-key" type="password" placeholder="nvapi-..." autocomplete="off">
+        <p class="hint warn">NVIDIA tarayıcıdan gelen isteklere CORS izni vermiyor —
+          bu mod yalnızca CORS'u kapatılmış bir tarayıcıda veya uzantı arkasında çalışır.
+          Normal kullanımda Worker'ı seç.</p>
+      </div>
+
+      <button id="btn-test" type="button" class="ghost-btn">Bağlantıyı sına</button>
+      <p id="test-result" class="hint" role="status"></p>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Model kademeleri</legend>
+      <label for="m-fast">Hızlı</label>
+      <input id="m-fast" type="text" spellcheck="false">
+      <label for="m-good">İyi</label>
+      <input id="m-good" type="text" spellcheck="false">
+      <label for="m-best">En iyi</label>
+      <input id="m-best" type="text" spellcheck="false">
+      <label for="m-utility">Yardımcı (özet ve görsel prompt'u)</label>
+      <input id="m-utility" type="text" spellcheck="false">
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Üretim</legend>
+      <label for="temp">Sıcaklık <output id="temp-out"></output></label>
+      <input id="temp" type="range" min="0" max="1.5" step="0.05">
+      <label for="maxtok">En fazla token</label>
+      <input id="maxtok" type="number" min="256" max="8192" step="128">
+      <label for="img-model">Görsel modeli</label>
+      <input id="img-model" type="text" spellcheck="false">
+      <label for="img-steps">Görsel adımı (en az 5)</label>
+      <input id="img-steps" type="number" min="5" max="50" step="1">
+      <label for="style-suffix">Görsel stil eki</label>
+      <textarea id="style-suffix" rows="3"></textarea>
+      <p class="hint">Her görsel prompt'unun sonuna eklenir. Değiştirirsen eski portrelerle uyum bozulur.</p>
+      <label class="check"><input id="auto-portrait" type="checkbox"> Yeni karakter portresini kendiliğinden üret</label>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Veri</legend>
+      <div class="row">
+        <button id="btn-export" type="button" class="ghost-btn">Dışa aktar</button>
+        <button id="btn-import" type="button" class="ghost-btn">İçe aktar</button>
+      </div>
+      <p id="storage-info" class="hint"></p>
+      <p class="hint">Tarayıcı verisini temizlersen her şey gider. Tek yedek yolu budur.</p>
+    </fieldset>
+  </div>
+</dialog>
+
+<!-- ══════════ DÜNYA DÜZENLEYİCİ ══════════ -->
+<dialog id="world-editor" class="sheet">
+  <form method="dialog" class="sheet-head">
+    <h2 id="we-title">Dünya</h2>
+    <button class="icon-btn" aria-label="Kapat">✕</button>
+  </form>
+  <div class="sheet-body">
+    <div class="field">
+      <label for="we-name">Ad</label>
+      <input id="we-name" type="text">
+      <label for="we-tagline">Alt başlık</label>
+      <input id="we-tagline" type="text">
+      <label for="we-premise">Kurgu</label>
+      <textarea id="we-premise" rows="5"></textarea>
+      <label for="we-narrator">Anlatıcı üslubu</label>
+      <textarea id="we-narrator" rows="3"></textarea>
+      <label for="we-opening">Açılış sahnesi</label>
+      <textarea id="we-opening" rows="4"></textarea>
+      <label for="we-state">Başlangıç durumu (JSON)</label>
+      <textarea id="we-state" rows="8" spellcheck="false" class="mono"></textarea>
+      <label for="we-lore">Lore — her satır: <code>anahtar1, anahtar2 :: metin</code></label>
+      <textarea id="we-lore" rows="6" spellcheck="false" class="mono"></textarea>
+      <p id="we-error" class="hint warn" hidden></p>
+      <div class="row">
+        <button id="we-save" type="button" class="gold-btn">Kaydet</button>
+        <button id="we-delete" type="button" class="ghost-btn danger">Sil</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<input id="file-input" type="file" accept="application/json,.json" hidden>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
