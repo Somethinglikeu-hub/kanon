@@ -28,14 +28,18 @@ const DEFAULTS = {
   temperature: 0.85,
   maxTokens: 1400,
   autoPortrait: true,
+  seededWorlds: [],
   // flux.1-schnell uç noktası yanıt vermiyor (istek asılı kalıyor), dev çalışıyor.
   // Katalog değişirse burayı Ayarlar'dan güncelle.
   imageModel: 'black-forest-labs/flux.1-dev',
   imageSteps: 8,
+  // Manhwa/webtoon eki seçildi: yüz küçük kartta da okunuyor, altın vurgu tutuyor.
+  // Değiştirirsen eski portrelerle uyum bozulur — styleVersion'ı da artır.
   styleSuffix:
-    'painterly digital illustration, dramatic chiaroscuro lighting, muted ' +
-    'desaturated palette with warm gold accents, ink-wash texture, cinematic ' +
-    'portrait composition, detailed face, no text, no watermark',
+    'Korean manhwa illustration, modern webtoon style, crisp clean line art, ' +
+    'cel shading, sharp detailed eyes, dramatic rim lighting, muted palette with ' +
+    'warm gold accents, upper body portrait, no text, no watermark',
+  styleVersion: 2,
 };
 
 let S = load();
@@ -47,7 +51,13 @@ function load() {
     // yoksa cihazda kalan eski ayar düzeltmeyi görmez.
     const stale = (raw.modelsVersion || 0) < DEFAULTS.modelsVersion;
     const models = stale ? { ...DEFAULTS.models } : { ...DEFAULTS.models, ...(raw.models || {}) };
-    return { ...DEFAULTS, ...raw, models, modelsVersion: DEFAULTS.modelsVersion };
+    const s = { ...DEFAULTS, ...raw, models, modelsVersion: DEFAULTS.modelsVersion };
+    // görsel stili yenilendiyse cihazdaki eski eki de tazele
+    if ((raw.styleVersion || 0) < DEFAULTS.styleVersion) {
+      s.styleSuffix = DEFAULTS.styleSuffix;
+      s.styleVersion = DEFAULTS.styleVersion;
+    }
+    return s;
   } catch {
     return { ...DEFAULTS };
   }
@@ -1317,9 +1327,154 @@ const SEED_WORLD = {
   ],
 };
 
-async function seedIfEmpty() {
-  const worlds = await all('worlds');
-  if (!worlds.length) await put('worlds', SEED_WORLD);
+/* ── Kuyu: taşra korkusu. Kaynak tükenişi ve topluluk baskısı üstünden yürür. ── */
+const WORLD_KUYU = {
+  id: 'kuyu',
+  name: 'KUYU',
+  tagline: 'Susuz kalan köye su bulmaya geldin, kimse kuyudan söz etmiyor',
+  premise:
+    '1974, İç Anadolu. Devlet Su İşleri seni Kırkgöz köyüne sondaj için gönderdi. ' +
+    'Köyün üç çeşmesi de iki yıldır kuru; ama köylüler susuzluktan ölmüyor, su bir ' +
+    'yerden geliyor. Kimse nereden geldiğini söylemiyor. Köyün üst mahallesinde ' +
+    'taşla örülmüş, ağzı kapatılmış bir kuyu var — muhtar oraya bakmanı istemiyor, ' +
+    'sebebini de açıklamıyor. Akşam ezanından sonra kimse dışarı çıkmıyor. ' +
+    'Oyuncu buraya inanmaya değil, ölçüm almaya geldi.',
+  narratorStyle:
+    'Ağır, sabırlı, taşra ritmi. Korku olaydan değil, söylenmeyen şeyden çıkar. ' +
+    'Kimse doğrudan yalan söylemez, konuyu değiştirir. Doğaüstü olan asla ' +
+    'açıklanmaz, yalnızca tutarlı davranır. Köylüler misafirperverdir ama ' +
+    'misafirperverlik burada bir tür gözetimdir.',
+  openingScene:
+    'Kamyonet seni köy meydanında bıraktı, arkasından toz kalkmadı bile — yol o ' +
+    'kadar kuru.\n\n' +
+    'Çeşmenin yalağında toprak var, musluğun ağzı pasla kapanmış. Ama meydanın ' +
+    'kenarındaki kavak yeşil. İki yıl susuz kalmış bir köyde kavak yeşil kalmaz.\n\n' +
+    'Kahvenin önünde altı adam oturuyor. Hepsi seni izliyor, hiçbiri kalkmıyor.\n\n' +
+    '> [DSİ TELSİZ — 07:20] Kırkgöz ekibi, ilk ölçümü akşam üstü geçin. ' +
+    'Hava raporunda yağış yok, tekrar ediyorum yağış yok.\n\n' +
+    'İçlerinden yaşlı olanı ayağa kalkıyor.',
+  state: {
+    gun: '1. gün',
+    saat: '07:20',
+    mekan: 'Kırkgöz — köy meydanı',
+    guven: 'Yabancı',
+    sondajVerisi: 'Ölçüm yok',
+    kuyu: { bilinen: false, sebep: 'kimse söz etmiyor' },
+    iliskiler: {},
+  },
+  lore: [
+    { keys: ['kuyu', 'taş yığını'], text: 'Üst mahalledeki kuyu 1961\'de kapatıldı. Ağzına örülen taşlar köyün camisinden söküldü — bu ayrıntıyı yalnızca yaşlılar bilir ve konuşmaz.' },
+    { keys: ['muhtar', 'sait'], text: 'Muhtar Sait Kırca: köyün en zengini, tek traktör onda. Kuyunun kapatıldığı yıl köye o döndü. Yabancıyı ağırlar ama gideceği günü sorar.' },
+    { keys: ['su', 'çeşme', 'susuzluk'], text: 'Köyde su akşam ezanından sonra taşınır, sabah küpler dolu bulunur. Kimse taşırken görülmez. Sorarsan "Allah veriyor" derler.' },
+    { keys: ['kavak', 'ağaç'], text: 'Meydandaki kavak ve üst mahalledeki üç dut ağacı yeşil. Hepsi kuyudan yüz adım ötede. Bahçelerdeki her şey kurudu.' },
+    { keys: ['dsi', 'ölçüm', 'sondaj'], text: 'DSİ raporuna göre bölgede yeraltı suyu 180 metrede. Bu derinlikten elle su çekmek mümkün değil, motor gerekir. Köyde motor yok.' },
+  ],
+};
+
+/* ── Divan: entrika. Sayısal itibar ve borç üstünden yürür. ── */
+const WORLD_DIVAN = {
+  id: 'divan',
+  name: 'MÜREKKEP DİVANI',
+  tagline: 'Sarayda kâtipsin; dün gece bir defter kayboldu',
+  premise:
+    'Payitahtta Divan-ı Hümayun\'un küçük kâtiplerindensin. Görevin sayı yazmak: ' +
+    'kimin ne borcu var, hangi tımar kime gitti. Dün gece Defterhane\'den bir ' +
+    'defter kayboldu — içinde son üç yılın taşra borçları vardı ve o borçların ' +
+    'yarısı sarayın kendi adamlarına ait. Defteri en son senin gördüğünü ' +
+    'söylüyorlar. Suç sabit değil, ama sarayda suçun sabit olması gerekmez; ' +
+    'şüphenin sürmesi yeter. Üç gün sonra Divan toplanıyor.',
+  narratorStyle:
+    'Ölçülü, nazik, tehlikeyi kibarlıkla söyleyen bir üslup. Herkes birbirine ' +
+    'saygıyla hitap eder, tehdit iltifatın içine gizlenir. Fiziksel şiddet nadir ' +
+    'ama sonuçları kalıcıdır. Bilgi para gibi harcanır: bir kez verdiğin sır geri ' +
+    'gelmez. Zaman gün ve namaz vakitleriyle ölçülür.',
+  openingScene:
+    'Defterhane\'nin rutubet kokusu sabahları daha ağır olur. Rafın üçüncü ' +
+    'gözü boş — dün akşam kapatırken dolu olduğuna yemin edebilirsin, ama ' +
+    'yeminin burada bir hükmü yok.\n\n' +
+    'Kapıda ayak sesi. Reisülküttab\'ın adamı Nedim Efendi, elinde senin dün ' +
+    'imzaladığın teslim pusulası. Pusulaya bakmıyor bile; bakması gerekmiyor.\n\n' +
+    '**Nedim Efendi** | "Sabah şerifleriniz hayrolsun. Efendimiz sizi sormuşlar."\n\n' +
+    '> [DİVAN TELLALI] Üç gün sonra Divan-ı Hümayun toplanacaktır. ' +
+    'Taşra defterleri hazır edile.\n\n' +
+    'Kapı açık duruyor. Kapatmadı.',
+  state: {
+    gun: '1. gün',
+    vakit: 'Kuşluk',
+    mekan: 'Defterhane',
+    makam: 'Küçük kâtip',
+    itibar: 'Zedelenmiş',
+    borc: 'Yok',
+    defter: { bilinen: false, sebep: 'kim aldı bilinmiyor' },
+    iliskiler: {},
+  },
+  lore: [
+    { keys: ['defter', 'taşra defteri'], text: 'Kaybolan defterde Rumeli\'nin üç sancağının borç kayıtları var. Borçluların arasında Reisülküttab\'ın damadı da geçiyor — bunu sarayda üç kişi bilir.' },
+    { keys: ['nedim', 'nedim efendi'], text: 'Nedim Efendi: Reisülküttab\'ın gölgesi. Kimseye kızmaz, kimseyi affetmez. Rüşvet almaz ama iyilik biriktirir, iyiliği faiziyle ister.' },
+    { keys: ['reisülküttab', 'reis'], text: 'Reisülküttab: Divan\'ın kalemini tutan adam. Sadrazamla arası soğuk. Defterin kaybı ona yararsa suçu kapatır, zarar verirse birine yıkar.' },
+    { keys: ['divan', 'toplantı'], text: 'Divan üç gün sonra toplanıyor. O gün defterler eksiksiz sunulmazsa sorumluluk en alttaki kâtibe yıkılır. Bu, sarayda âdettendir.' },
+    { keys: ['sadrazam'], text: 'Sadrazam yaşlı ve hasta; herkes ondan sonrasını hesaplıyor. Ona ulaşmanın tek yolu hekimbaşıdan geçer.' },
+  ],
+};
+
+/* ── Yörünge 9: hayatta kalma. Tükenen sayaçlar üstünden yürür. ── */
+const WORLD_YORUNGE = {
+  id: 'yorunge9',
+  name: 'YÖRÜNGE 9',
+  tagline: 'İstasyonda uyanan tek kişisin; mürettebat listesinde adın yok',
+  premise:
+    'Yörünge 9, Satürn\'ün buz halkasında maden istasyonu. Kırk yedi kişilik ' +
+    'mürettebattan uyandırılan tek kişi sensin ve uyandırma kaydında sebep ' +
+    'yazmıyor. Diğer kapsüller dolu ama panelleri karartılmış. İstasyonun ana ' +
+    'reaktörü kısıtlı güçte; oksijen üretimi yedek hatta düşmüş. Dünya ile ' +
+    'bağlantı seksen dakika gecikmeli, yani konuşma değil mektup. ' +
+    'Sistem sana "Teknisyen 12" diyor. Hafızanda böyle bir görev yok.',
+  narratorStyle:
+    'Kısa, teknik, soğuk cümleler. Makine sesleri ve sayılar anlatının parçası. ' +
+    'Korku sessizlikten ve tükenen kaynaklardan gelir, canavardan değil. ' +
+    'İstasyon yapay zekâsı kibar ama tam doğruyu söylemez; yalan söylemez, ' +
+    'sorulmayanı da söylemez. Her eylem oksijen veya güç harcar.',
+  openingScene:
+    'Kapsül kapağı açıldığında ilk duyduğun şey fan değil, fanın olmayışı.\n\n' +
+    'Soğuk. Nefesin buğu yapıyor — yani ısıtma da kısıtlı. Kapsülün camında ' +
+    'kendi yüzünü görüyorsun, sağ şakağında yeni dikiş izi var. Hatırlamıyorsun.\n\n' +
+    'Koridorda kırk altı kapsül daha. Hepsinin paneli karartılmış, yalnızca ' +
+    'seninki yanıyordu.\n\n' +
+    '> [İSTASYON — SESLİ BİLDİRİM] Günaydın Teknisyen 12. Uyandırma protokolü ' +
+    'tamamlandı. Oksijen üretimi yedek hatta. Tavsiye: reaktör salonuna ilerleyin.\n\n' +
+    'Ses tavandan geliyor, ama koridorun sonundaki hoparlör sökülmüş.',
+  state: {
+    saat: '00:14 (istasyon)',
+    mekan: 'Uyanma koridoru B',
+    oksijen: '%86',
+    guc: 'Kısıtlı',
+    kimlik: { bilinen: false, sebep: 'kayıtta yalnızca "Teknisyen 12" yazıyor' },
+    iliskiler: {},
+  },
+  lore: [
+    { keys: ['reaktör', 'güç'], text: 'Ana reaktör 14 gün önce kısıtlı moda alındı. Kısıtlama komutu istasyondan değil, Dünya\'dan geldi ve gönderen kimlik alanı boş.' },
+    { keys: ['kapsül', 'mürettebat', 'uyku'], text: 'Kapsül panelleri karartıldığında içerideki kişi ya ölmüştür ya da uyandırma yetkisi kilitlenmiştir. İkisi dışarıdan aynı görünür.' },
+    { keys: ['istasyon', 'yapay zeka', 'sesli bildirim'], text: 'İstasyon zekâsı ARDIÇ: sorulan soruya doğru cevap verir, sorulmayanı söylemez. "Bilmiyorum" demez, konuyu kapatır.' },
+    { keys: ['oksijen', 'yedek hat'], text: 'Yedek oksijen hattı 40 kişilik değil, 4 kişiliktir. Kırk yedi kapsülün hepsi açılırsa hat altı saat dayanır.' },
+    { keys: ['teknisyen 12', 'kimlik'], text: 'Mürettebat listesinde 12 numaralı teknisyen kaydı var ama isim alanı silinmiş. Silme işlemi uyandırmadan on dakika önce yapılmış.' },
+  ],
+};
+
+const SEED_WORLDS = [SEED_WORLD, WORLD_KUYU, WORLD_DIVAN, WORLD_YORUNGE];
+
+/**
+ * Hazır dünyaları ekler. Bir dünya bir kez tohumlandıysa bir daha eklenmez —
+ * silersen geri gelmesin diye tohumlananların kimliği ayarlarda tutuluyor.
+ */
+async function seedWorlds() {
+  const seeded = new Set(S.seededWorlds || []);
+  const existing = new Set((await all('worlds')).map(w => w.id));
+  for (const w of SEED_WORLDS) {
+    if (!seeded.has(w.id) && !existing.has(w.id)) await put('worlds', w);
+    seeded.add(w.id);
+  }
+  S.seededWorlds = [...seeded];
+  saveSettings();
 }
 
 /* ───────────────────── 17. Açılış ───────────────────────────── */
@@ -1328,7 +1483,7 @@ async function boot() {
   fillModelSelect();
   autosize();
   try {
-    await seedIfEmpty();
+    await seedWorlds();
     await renderLibrary();
   } catch (e) {
     $('#session-list').append(el('div', 'notice', `<strong>Veri açılamadı.</strong> ${esc(e.message)}`));
