@@ -16,17 +16,17 @@ const DEFAULTS = {
   // llama-3.3-70b elendi (31s, durum bloğunu atlıyor, Çince karakter sızdırıyor).
   models: {
     fast: 'openai/gpt-oss-120b',              //  9s, biçim tam
-    good: 'deepseek-ai/deepseek-v4-pro',      // 21s, en dengelisi
+    good: 'openai/gpt-oss-120b',              //  9s, deepseek-v4-pro bozuk (timeout)
     best: 'z-ai/glm-5.2',                     // 33s, en zengin anlatım
     // Yardımcı model reasoning YAPMAMALI: gpt-oss düşünme adımını max_tokens'tan
     // yiyor ve 60-160 token'lık çağrılarda content null dönüyor. Görsel prompt'u
     // 160 token ile isteniyor, o yüzden burada sade bir model duruyor.
     utility: 'meta/llama-3.1-8b-instruct',
   },
-  modelsVersion: 3,
-  tier: 'good',
+  modelsVersion: 4,
+  tier: 'fast',
   temperature: 0.85,
-  maxTokens: 1400,
+  maxTokens: 1000,
   autoPortrait: true,
   seededWorlds: [],
   // flux.1-schnell uç noktası yanıt vermiyor (istek asılı kalıyor), dev çalışıyor.
@@ -39,6 +39,11 @@ const DEFAULTS = {
     'Korean manhwa illustration, modern webtoon style, crisp clean line art, ' +
     'cel shading, sharp detailed eyes, dramatic rim lighting, muted palette with ' +
     'warm gold accents, upper body portrait, no text, no watermark',
+  // Sahne/görsel için genel amaçlı eki (portrait vurgusu yok)
+  styleSuffixScene:
+    'Korean manhwa illustration, modern webtoon style, crisp clean line art, ' +
+    'cel shading, dramatic lighting, atmospheric, detailed environment, wide angle, ' +
+    'muted palette with warm gold accents, no text, no watermark',
   styleVersion: 2,
 };
 
@@ -998,7 +1003,7 @@ async function sceneImage(msg, node) {
       { role: 'user', content: ctx },
     ], { maxTokens: 160 });
 
-    const full = [prompt.trim().replace(/^["']|["']$/g, ''), S.styleSuffix].join(', ');
+    const full = [prompt.trim().replace(/^["']|["']$/g, ''), S.styleSuffixScene].join(', ');
     const { blob, seed } = await generateImage(full, { width: 1024, height: 768 });
     const imageId = uid();
     await put('images', { id: imageId, blob, prompt: full, seed, ts: Date.now() });
@@ -1082,6 +1087,7 @@ function openSettings() {
   $('#img-model').value = S.imageModel;
   $('#img-steps').value = S.imageSteps;
   $('#style-suffix').value = S.styleSuffix;
+  $('#style-suffix-scene').value = S.styleSuffixScene || '';
   $('#auto-portrait').checked = S.autoPortrait;
   $('#test-result').textContent = '';
   storageInfo();
@@ -1115,6 +1121,7 @@ dlgSettings.addEventListener('close', () => {
   S.imageModel = $('#img-model').value.trim() || DEFAULTS.imageModel;
   S.imageSteps = Math.max(5, parseInt($('#img-steps').value, 10) || DEFAULTS.imageSteps);
   S.styleSuffix = $('#style-suffix').value.trim();
+  S.styleSuffixScene = $('#style-suffix-scene').value.trim() || DEFAULTS.styleSuffixScene;
   S.autoPortrait = $('#auto-portrait').checked;
   saveSettings();
   fillModelSelect();
