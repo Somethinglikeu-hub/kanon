@@ -16,14 +16,14 @@ const DEFAULTS = {
   // llama-3.3-70b elendi (31s, durum bloğunu atlıyor, Çince karakter sızdırıyor).
   models: {
     fast: 'openai/gpt-oss-120b',              //  9s, biçim tam
-    good: 'deepseek-ai/deepseek-v4-flash-0731', // ~12s, flash versiyonu
+    good: 'deepseek-ai/deepseek-v4-flash',    // ~12s, flash versiyonu (katalog adı)
     best: 'z-ai/glm-5.2',                     // 33s, en zengin anlatım
     // Yardımcı model reasoning YAPMAMALI: gpt-oss düşünme adımını max_tokens'tan
     // yiyor ve 60-160 token'lık çağrılarda content null dönüyor. Görsel prompt'u
     // 160 token ile isteniyor, o yüzden burada sade bir model duruyor.
     utility: 'meta/llama-3.1-8b-instruct',
   },
-  modelsVersion: 5,
+  modelsVersion: 6,
   tier: 'good',
   temperature: 0.85,
   maxTokens: 1000,
