@@ -17,14 +17,14 @@ const DEFAULTS = {
   models: {
     fast: 'openai/gpt-oss-120b',              //  9s, biçim tam
     good: 'deepseek-ai/deepseek-v4-flash',    // ~12s, flash versiyonu (katalog adı)
-    best: 'z-ai/glm-5.2',                     // 33s, en zengin anlatım
+    best: 'nvidia/nemotron-3-ultra-550b-a55b', // ~5s, en güçlü beleş model
     // Yardımcı model reasoning YAPMAMALI: gpt-oss düşünme adımını max_tokens'tan
     // yiyor ve 60-160 token'lık çağrılarda content null dönüyor. Görsel prompt'u
     // 160 token ile isteniyor, o yüzden burada sade bir model duruyor.
     utility: 'meta/llama-3.1-8b-instruct',
   },
-  modelsVersion: 6,
-  tier: 'good',
+  modelsVersion: 7,
+  tier: 'best',
   temperature: 0.85,
   maxTokens: 1000,
   autoPortrait: true,
