@@ -1476,7 +1476,67 @@ const WORLD_YORUNGE = {
   ],
 };
 
-const SEED_WORLDS = [SEED_WORLD, WORLD_KUYU, WORLD_DIVAN, WORLD_YORUNGE];
+/* ── Eren Yollar: D&D 5e şablon. Seviye, slot, envanter ve zar üstünden yürür. ── */
+const WORLD_DND = {
+  id: 'eren-yollar',
+  name: 'EREN YOLLAR',
+  tagline: 'Seviye 1, boş envanter, köy yakılıyor — at koştur',
+  premise:
+    'Klasik D&D 5e kampanyası. Oyuncu seviye 1 bir maceracı; ırk, sınıf, yetenek puanları ' +
+    've başlangıç ekipmanı kendisi belirler. Dünya "Eren Yollar" — krallıklar arası ticaret ' +
+    'yollarının kesiştiği, ejderhalar efsane sayılan, ama goblinoid askerler geceleri ' +
+    'köyleri baskınlayan bir coğrafya. İlk sahne: yatağından uyanıyorsun, pencerenin ' +
+    'dışından duman ve haykırış geliyor. Köy meydanında birileri ateş yakıyor.',
+  narratorStyle:
+    'D&D 5e kural setine yakın, "zar at" diyerek mekanik tetikleyen bir anlatıcı. ' +
+    'HP, spell slot, envanter, Initiative sırası takip edilir. Crit 20/1 otomatik ' +
+    'sonuçlar doğurur. NPC\'ler motivasyonlarıyla oynar, kutuplaşmaz. ' +
+    'Seviye atlaması milestone ile ( hikaye olayında ) olur, XP saymaz. ' +
+    'Savaş tahtası instead of theater-of-mind: pozisyon, kapak, mesafe önemli.',
+  openingScene:
+    'Tınak odun kokusu ve duman uyandırıyor. Pencerenin camı titriyor — dışarıda ' +
+    'bir patlama, sonra kadın haykırışı, sonra gülme sesi: derin, buruk, goblinoid.\\n\\n' +
+    'Yorganı fırlatıp ayağa kalkarsın. Eşyaların çuvalda bir köşede: zırh (varsa), ' +
+    'silah, kelepçe, 50 feet ip, ateş çelik, 10 torches, rations (3 gün), waterskin.\\n\\n' +
+    'Kapıya doğru koşarken elin otomatikmen nereye gidiyor?\\n\\n' +
+    '> [INITIATIVE] Düşman henüz görünmedi ama sesler 가까워지고 있다.',
+  state: {
+    seviye: 1,
+    irk: { bilinen: false, secim: 'bekliyor' },
+    sinif: { bilinen: false, secim: 'bekliyor' },
+    yetenekler: { STR: 0, DEX: 0, CON: 0, INT: 0, WIS: 0, CHA: 0 },
+    hp: { max: 0, current: 0, temp: 0 },
+    ac: 10,
+    initiative: 0,
+    speed: 30,
+    spellSlots: { 1: { max: 0, used: 0 } },
+    spellsKnown: [],
+    inventory: ['Çuval', 'Ateş çeliği', '10 torches', 'Rations (3 gün)', 'Waterskin', '50 feet ip', 'Kelepçe'],
+    coins: { pp: 0, gp: 0, sp: 0, cp: 0 },
+    features: [],
+    conditions: [],
+    deathSaves: { success: 0, fail: 0 },
+    shortRests: 2,
+    longRests: 0,
+    inspiration: false,
+    proficiencyBonus: 2,
+    skills: {},
+    languages: ['Ortak', 'İrk dili'],
+    notes: 'İrk ve sınıf seçilmedi; ilk kısa dinlenmede veya боя sırasında belirlenebilir.',
+  },
+  lore: [
+    { keys: ['eren', 'yollar', 'ticaret'], text: 'Eren Yollar: Kuzey\'deki Demir Krallık ile Güney\'deki Kum Sultanlığı\'nı bağlayan eski yollar ağı. Orta noktada Serbest Şehirler Birliği yer alır — vergi yok, kanun az, fırsat çok.' },
+    { keys: ['goblin', 'goblinoid', 'baskın'], text: 'Geceleri köyleri baskınlayan Kızıl Diş Goblin Kabilesi. Lideri "Çene Kıran" Grumak. Demirçiler ve çocuklar çalınır, hayvanlar kesilir. Askeri yardım Serbest Şehirlerden 3 gün.' },
+    { keys: ['ejderha', 'ejder', 'efsane'], text: 'Ejderhalar 300 yıl önce "Büyük Uçuş"ta gökyüzüne çekildi, dönmedi. Şimdi sadece kemikler, hikayeler ve ejder kanı taşıyan az sayıdaki sorcerer kalmış. Ejder kanı: sorcerer kaynak, potion malzemesi, para birimi.' },
+    { keys: ['serbest', 'şehirler', 'birliği'], text: 'Serbest Şehirler Birliği: 7 şehrin oluşturduğuゆる bir ittifak. Her şehir kendi yasasını koyar. Ortak para: "Kron" (gümüş), "Altın Kron" (altın). Ticaret serbest, hırsızlık ölüm cezası — ama kanıtlanmalı.' },
+    { keys: ['seviye', 'level', 'xp', 'milestone'], text: 'Seviye atlaması milestone ile: büyük bir görev tamamlandığında, boss yenildiğinde, ya da hikayenin bir bölümü bittiğinde. XP sayılmaz. Seviye 2: 300 XP equivalent, Seviye 3: 900, Seviye 4: 2700...' },
+    { keys: ['zırh', 'sır', 'armor'], text: 'Zırh tipleri: Light (Dex modu tam), Medium (Dex modu max +2), Heavy (Dex modu yok, Str 13/15 gerek). Kalkan +2 AC. Unarmored Defense (Monk/Barbarian) için zırh giyilmez.' },
+    { keys: ['sihir', 'slot', 'spell'], text: 'Spell slotları uzun dinlenmede dolar. Ritual taglı büyüler slot harcamaz (10 dk ekstra). Concentration: hasar alındığında CON save (DC 10 veya hasarın yarısı, hangisi büyükse).' },
+    { keys: ['kritik', 'crit', '20', '1'], text: 'Natural 20: auto hit, zarlar 2 kat. Natural 1: auto miss. Death save: 20 = 1 HP ile kalk, 1 = 2 fail. Advantage/Disadvantage: 2 zar at, yüksek/düşük al.' },
+  ],
+};
+
+const SEED_WORLDS = [SEED_WORLD, WORLD_KUYU, WORLD_DIVAN, WORLD_YORUNGE, WORLD_DND];
 
 /**
  * Hazır dünyaları ekler. Bir dünya bir kez tohumlandıysa bir daha eklenmez —
