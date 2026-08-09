@@ -23,16 +23,18 @@ const DEFAULTS = {
     // 160 token ile isteniyor, o yüzden burada sade bir model duruyor.
     utility: 'meta/llama-3.1-8b-instruct',
   },
-  modelsVersion: 8,
+  modelsVersion: 9,
   tier: 'best',
   temperature: 0.85,
   maxTokens: 1000,
   autoPortrait: true,
   seededWorlds: [],
-  // flux.1-schnell uç noktası yanıt vermiyor (istek asılı kalıyor), dev çalışıyor.
+  // En iyi ücretsiz görsel model: black-forest-labs/flux.1-dev (NIM'de çalışıyor, min 5 step)
+  // flux.1-schnell uç noktası yanıt vermiyor (istek asılı kalıyor).
+  // diffusiongemma, kosmos-2, phi-3-vision, vila, neva görsel üretimi YOK (sadece vision/analiz).
   // Katalog değişirse burayı Ayarlar'dan güncelle.
   imageModel: 'black-forest-labs/flux.1-dev',
-  imageSteps: 8,
+  imageSteps: 5,
   // Manhwa/webtoon eki seçildi: yüz küçük kartta da okunuyor, altın vurgu tutuyor.
   // Değiştirirsen eski portrelerle uyum bozulur — styleVersion'ı da artır.
   styleSuffix:
