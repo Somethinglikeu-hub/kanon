@@ -22,8 +22,11 @@ const DEFAULTS = {
     // yiyor ve 60-160 token'lık çağrılarda content null dönüyor. Görsel prompt'u
     // 160 token ile isteniyor, o yüzden burada sade bir model duruyor.
     utility: 'meta/llama-3.1-8b-instruct',
+    // 4. kademe: Ox Alpha — OpenCode Zen proxy (telefonda 127.0.0.1:4097) üzerinden.
+    // 'zen-' önekli her model otomatik Zen proxy'ye yönlendirilir.
+    ox: 'zen-nemotron',
   },
-  modelsVersion: 9,
+  modelsVersion: 10,
   tier: 'best',
   temperature: 0.85,
   maxTokens: 1000,
@@ -136,9 +139,14 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 
 const NVIDIA_CHAT = 'https://integrate.api.nvidia.com';
 const NVIDIA_GENAI = 'https://ai.api.nvidia.com';
+// Ox Alpha kademesi: OpenCode Zen proxy (telefonda lokal çalışır, CORS'u açık)
+const ZEN_PROXY = 'http://127.0.0.1:4097';
 const fluxPath = () => '/v1/genai/' + (S.imageModel || DEFAULTS.imageModel);
+// 'zen-' önekli modeller Zen proxy'ye gider
+const isZen = m => (m || S.models[S.tier]).startsWith('zen-');
 
 function endpoint(kind, path) {
+  if (isZen()) return ZEN_PROXY + path;
   if (S.mode === 'worker') {
     const base = S.workerUrl.replace(/\/+$/, '');
     if (!base) throw new Error('Worker adresi ayarlanmamış.');
@@ -149,7 +157,7 @@ function endpoint(kind, path) {
 
 function headers(extra) {
   const h = { 'Content-Type': 'application/json', ...extra };
-  if (S.mode === 'direct') {
+  if (S.mode === 'direct' && !isZen()) {
     const k = apiKey();
     if (!k) throw new Error('API anahtarı girilmemiş.');
     h.Authorization = 'Bearer ' + k;
@@ -1061,7 +1069,7 @@ UI.modelSel.onchange = () => {
 
 function fillModelSelect() {
   UI.modelSel.textContent = '';
-  for (const [tier, label] of [['fast', 'Hızlı'], ['good', 'İyi'], ['best', 'En iyi']]) {
+  for (const [tier, label] of [['fast', 'Hızlı'], ['good', 'İyi'], ['best', 'En iyi'], ['ox', 'Ox Alpha']]) {
     const o = document.createElement('option');
     o.value = tier;
     o.textContent = `${label} — ${(S.models[tier] || '').split('/').pop()}`;
@@ -1083,6 +1091,7 @@ function openSettings() {
   $('#m-good').value = S.models.good;
   $('#m-best').value = S.models.best;
   $('#m-utility').value = S.models.utility;
+  if ($('#m-ox')) $('#m-ox').value = S.models.ox || DEFAULTS.models.ox;
   $('#temp').value = S.temperature;
   $('#temp-out').textContent = S.temperature;
   $('#maxtok').value = S.maxTokens;
@@ -1117,6 +1126,7 @@ dlgSettings.addEventListener('close', () => {
     good: $('#m-good').value.trim() || DEFAULTS.models.good,
     best: $('#m-best').value.trim() || DEFAULTS.models.best,
     utility: $('#m-utility').value.trim() || DEFAULTS.models.utility,
+    ox: ($('#m-ox')?.value.trim()) || S.models.ox || DEFAULTS.models.ox,
   };
   S.temperature = parseFloat($('#temp').value);
   S.maxTokens = parseInt($('#maxtok').value, 10) || DEFAULTS.maxTokens;

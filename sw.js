@@ -1,7 +1,7 @@
 /* Kanon service worker — sadece kabuğu önbelleğe alır.
    API çağrıları asla önbelleklenmez; veri IndexedDB'de zaten yerelde. */
 
-const CACHE = 'kanon-shell-v1';
+const CACHE = 'kanon-shell-v3';
 const SHELL = [
   './',
   'index.html',
