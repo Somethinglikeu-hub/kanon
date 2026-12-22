@@ -1,49 +1,48 @@
-/* Kanon service worker — sadece kabuğu önbelleğe alır.
-   API çağrıları asla önbelleklenmez; veri IndexedDB'de zaten yerelde. */
-
-const CACHE = 'kanon-shell-v3';
+/* Kanon: cache only versioned shell assets. API calls bypass this worker. */
+const CACHE = 'kanon-shell-v4';
 const SHELL = [
-  './',
-  'index.html',
-  'style.css',
-  'app.js',
-  'manifest.json',
-  'icon.svg',
-  'icon-192.png',
-  'icon-512.png',
+  './', 'index.html', 'style.css', 'app.js', 'manifest.json',
+  'icon.svg', 'icon-192.png', 'icon-512.png'
 ];
+const assets = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
 
-self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then(c => Promise.allSettled(SHELL.map(u => c.add(u))))
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL.map(path => new Request(path, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => /^kanon-shell-v\d+$/.test(key) && key !== CACHE)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', e => {
-  const req = e.request;
+self.addEventListener('fetch', event => {
+  const req = event.request;
   if (req.method !== 'GET') return;
-
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;   // font ve API isteklerine karışma
+  url.search = '';
+  if (!assets.has(url.href)) return;
 
-  // kabuk: önce ağ, olmazsa önbellek (güncel kalsın ama çevrimdışı da açılsın)
-  e.respondWith(
-    fetch(req)
-      .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-        return res;
-      })
-      .catch(() => caches.match(req).then(hit => hit || caches.match('index.html')))
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE).catch(() => null);
+    let response;
+    try {
+      response = await fetch(req);
+      if (response.ok && !response.redirected) {
+        if (cache) await cache.put(url.href, response.clone()).catch(() => {});
+        return response;
+      }
+      if (response.status < 500) return response;
+    } catch (error) {
+      if (!cache) throw error;
+    }
+    return (await cache?.match(url.href)) || response || new Response('Offline', { status: 503 });
+  })());
 });
