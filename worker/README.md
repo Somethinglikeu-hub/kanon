@@ -44,7 +44,12 @@ içindeki `ALLOWED_ORIGINS` satırını aç ve kendi Pages adresini yaz:
 ALLOWED_ORIGINS = "https://KULLANICI.github.io"
 ```
 
-Sonra `npx wrangler deploy`. Tanımlıysa yalnızca o origin'den gelen istekler geçer.
+Sonra `npx wrangler deploy`. Tanımlıysa başka origin'den gelen ve hiç `Origin`
+göndermeyen istekler 403 alır; `/health` herkese açık kalır.
+
+Bu bir kimlik doğrulama değildir: tarayıcı dışı bir program `Origin` başlığını
+taklit edebilir. NVIDIA panelindeki kullanımı ara sıra kontrol et; beklemediğin
+bir artış görürsen anahtarı yenile.
 
 ## Yollar
 

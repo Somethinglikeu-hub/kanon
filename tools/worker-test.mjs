@@ -63,6 +63,13 @@ r = await worker.fetch(new Request('https://kanon.test/v1/models', {
 }), LOCKED);
 ok('yabancı origin reddedilir', r.status === 403);
 
+seen = null;
+r = await worker.fetch(new Request('https://kanon.test/v1/models'), LOCKED);
+ok('origin göndermeyen istek reddedilir', r.status === 403 && seen === null);
+
+r = await worker.fetch(new Request('https://kanon.test/health'), LOCKED);
+ok('/health origin olmadan da cevap verir', r.status === 200);
+
 r = await worker.fetch(new Request('https://kanon.test/v1/models', {
   headers: { Origin: 'https://kerem.github.io' },
 }), LOCKED);
