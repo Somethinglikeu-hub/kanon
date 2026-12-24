@@ -74,11 +74,11 @@ function resolve(pathname) {
   return null;
 }
 
-/** ALLOWED_ORIGINS tanımlıysa (virgülle ayrık) sadece onlara izin ver. */
+/** ALLOWED_ORIGINS tanımlıysa (virgülle ayrık) sadece onlara izin ver.
+    Origin göndermeyen istek (curl, betik) de reddedilir. */
 function corsOrigin(origin, env) {
   const list = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
   if (!list.length) return '*';
-  if (!origin) return list[0];
   return list.includes(origin) ? origin : null;
 }
 
